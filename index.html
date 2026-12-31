@@ -27,12 +27,12 @@ function ask(url,opt,tries){var c=new AbortController(),k=setTimeout(function(){
  return fetch(url,Object.assign({credentials:'omit',redirect:'follow',cache:'no-store',signal:c.signal},opt)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){clearTimeout(k);if(j&&j.why==='busy')throw 0;return j},function(e){clearTimeout(k);throw e})
  .catch(function(e){if(tries<=1)throw e;return new Promise(function(ok){setTimeout(ok,1500)}).then(function(){return ask(url,opt,tries-1)})})}
 var TONE=['light-dark(#5b6575,#8b95a5)','light-dark(#f08a3c,#d9822b)','light-dark(#1c8259,#178f70)','light-dark(#2d5a9e,#4a90e2)'];
-var SAY={yes:"Thanks. You're not booked until SMG confirms. You can change your answer until then.",maybe:"Got it, marked as maybe. A comment about what it depends on helps.",no:"Got it, thanks. You can still change your answer."};
+var SAY={yes:"Thanks. You're not booked until SMG confirms. You can change your answer until then.",maybe:"Got it, marked as maybe. Please leave a comment with more details.",no:"Got it, thanks. You can still change your answer."};
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function card(o){
  var c=el('section','c');c.style.setProperty('--c',TONE[o.tone]||TONE[0]);
  var conf=o.status==='confirmed',off=o.status==='cancelled'||o.status==='off';
- if(conf)c.append(el('span','tag','Confirmed'));if(off)c.append(el('span','tag off',o.status==='off'?'You are not teaching this now':'Cancelled'));
+ if(conf)c.append(el('span','tag','Confirmed'));if(off)c.append(el('span','tag off',o.status==='off'?'You are no longer confirmed for this course':'Cancelled'));
  c.append(el('div','d',o.dates),el('div','p',(o.place||'Location to be set')+' · '+o.course));if(o.mates)c.append(el('p','n','Teaching with '+o.mates+'.'));if(o.note)c.append(el('p','n',o.note));
  if(off)return c;
  if(o.was)c.append(el('p','chg','Changed. This was '+o.was+'.'+(conf?' Does it still work for you?':'')));
@@ -50,11 +50,11 @@ function send(o,ch,bs,s,ok){bs.forEach(function(b){b.disabled=true});s.textConte
 function list(h,a){if(!a.length)return;M.append(el('h2','',h));a.forEach(function(o){M.append(card(o))})}
 function draw(){M.textContent='';
 M.append(el('div','org','Salum Marine Group'),el('h1','','Hi '+D.name),el('p','as','Up to date as of '+D.asof));
-list('Can you teach these?',D.rows.filter(function(o){return o.status==='offered'}));
+list('Are you available to teach these?',D.rows.filter(function(o){return o.status==='offered'}));
 list('Your confirmed courses',D.rows.filter(function(o){return o.status==='confirmed'}));
-list('No longer yours',D.rows.filter(function(o){return o.status==='cancelled'||o.status==='off'}));
+list('No longer on your schedule',D.rows.filter(function(o){return o.status==='cancelled'||o.status==='off'}));
 if(!D.rows.length)M.append(el('p','','Nothing here right now.'));
-M.append(el('footer','',"Can't make a confirmed course? Reply to your email from SMG."));}
+M.append(el('footer','',"Can't make a confirmed course? Reply to your email from SMG or contact Kyle directly."));}
 function say(h,p,again){M.textContent='';M.append(el('div','org','Salum Marine Group'),el('h1','',h),el('p','as',p));if(again){var b=el('button','sv','Try again');b.onclick=load;M.append(b)}}
 function load(){if(!T)return say('This link is incomplete','Please open the button in your email from Salum Marine Group.');
  say('Getting your courses...','This can take a few seconds.');
