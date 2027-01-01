@@ -17,6 +17,8 @@ button:focus-visible,textarea:focus-visible{outline:3px solid #f0a92e;outline-of
 label{display:block;font-size:15px;margin:14px 0 4px}textarea{width:100%;min-height:64px;font:inherit;font-size:16px;border:1px solid var(--soft);border-radius:10px;background:var(--bg);color:var(--ink);padding:9px 11px;resize:vertical}
 .sv{min-height:44px;margin-top:8px;padding:4px 16px}.s{font-size:15px;margin:10px 0 0}.s:empty{display:none}
 .tag{display:inline-block;font-size:14px;font-weight:600;background:var(--ok);color:var(--okt);border-radius:6px;padding:2px 9px;margin-bottom:6px}.tag.off{background:#b8321f;color:#fff}
+/* add to calendar */
+.cal{margin:12px 0 0}.cal p{font-size:15px;font-weight:600;margin:0 0 6px}.cal .r a{flex:1;min-height:48px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600;border-radius:10px;border:1.5px solid var(--ok);color:var(--ink);text-decoration:none;padding:4px 8px}.cal a:focus-visible{outline:3px solid #f0a92e;outline-offset:2px}
 footer{color:var(--soft);font-size:15px;margin-top:28px}
 </style></head><body><main id="m"></main><noscript>Please turn on JavaScript to see your courses.</noscript>
 <script>
@@ -31,20 +33,34 @@ var TONE=['light-dark(#5b6575,#8b95a5)','light-dark(#f08a3c,#d9822b)','light-dar
 var SAY={yes:"Thanks. You're not booked until SMG confirms. You can change your answer until then.",maybe:"Got it, marked as maybe. Please leave a comment with more details.",no:"Got it, thanks. You can still change your answer."};
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function tell(s,o,conf){s.className='ans';s.textContent='';s.append(el('b','','\u2713 Your answer: '+(conf?{yes:'Still works',maybe:'Maybe',no:"Can't do it"}:{yes:"I'm available",maybe:'Maybe',no:"Can't do it"})[o.answer]),el('span','',conf?'Saved. SMG will see your answer.':SAY[o.answer]))}
+/* turns "Mar 29 to Apr 2, 2027" into calendar dates; z is the day after the last day, which is how calendars store all-day events */
+function days(t){var MO='JanFebMarAprMayJunJulAugSepOctNovDec',m=/^(\w{3})\w* (\d+)(?:, (\d{4}))?(?: to (?:(\w{3})\w* )?(\d+))?, (\d{4})$/.exec(t||'');if(!m)return null;
+ var i=MO.indexOf(m[1])/3,j=m[4]?MO.indexOf(m[4])/3:i,y=+m[6];if(i%1||j%1||i<0||j<0)return null;
+ var a=new Date(Date.UTC(+m[3]||(i>j?y-1:y),i,+m[2])),z=new Date(Date.UTC(y,j,+(m[5]||m[2])+1));if(!(z>a)||z-a>40*864e5)return null;
+ function f(d){return d.toISOString().slice(0,10).replace(/-/g,'')}return{a:f(a),z:f(z)}}
+function cal(o){var d=days(o.dates);if(!d)return null;
+ var title='Teaching: '+o.course+(o.place?', '+o.place:''),info=(o.note?o.note+' ':'')+'Salum Marine Group. Your course page has the latest details.';
+ var g='https://calendar.google.com/calendar/render?action=TEMPLATE&crm=BUSY&text='+encodeURIComponent(title)+'&dates='+d.a+'/'+d.z+'&location='+encodeURIComponent(o.place||'')+'&details='+encodeURIComponent(info);
+ function q(t){return String(t).replace(/([\\;,])/g,'\\$1').replace(/\r?\n/g,' ')}
+ var ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Salum Marine Group//Courses//EN','METHOD:PUBLISH','BEGIN:VEVENT','UID:'+String(o.id).replace(/[^\w-]/g,'')+'@salummarinegroup.com','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),'SEQUENCE:'+Math.floor(Date.now()/6e4-29e6),'DTSTART;VALUE=DATE:'+d.a,'DTEND;VALUE=DATE:'+d.z,'SUMMARY:'+q(title),'LOCATION:'+q(o.place||''),'DESCRIPTION:'+q(info),'TRANSP:OPAQUE','END:VEVENT','END:VCALENDAR',''].map(function(l){var u='';while(l.length>60){u+=l.slice(0,60)+'\r\n ';l=l.slice(60)}return u+l}).join('\r\n');
+ var b=el('div','cal'),w=el('div','r'),x=el('a','','Google'),k=el('a','','Apple or Outlook');b.append(el('p','','Add to my calendar'),w);
+ x.href=g;x.target='_blank';x.rel='noopener noreferrer';x.setAttribute('aria-label','Add to Google Calendar');
+ k.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar;charset=utf-8'}));k.download='SMG-course-'+d.a+'.ics';k.setAttribute('aria-label','Add to Apple or Outlook calendar');
+ w.append(x,k);return b}
 function card(o){
  var c=el('section','c');c.style.setProperty('--c',TONE[o.tone]||TONE[0]);
  var conf=o.status==='confirmed',off=o.status==='cancelled'||o.status==='off';
  if(conf)c.append(el('span','tag','Confirmed'));if(off)c.append(el('span','tag off',o.status==='off'?'You are no longer confirmed for this course':'Cancelled'));
  c.append(el('div','d',o.dates),el('div','p',(o.place||'Location to be set')+' · '+o.course));if(o.mates)c.append(el('p','n','Teaching with '+o.mates+'.'));if(o.note)c.append(el('p','n',o.note));
- if(off)return c;
- if(o.was)c.append(el('p','chg','Changed. This was '+o.was+'.'+(conf?' Does it still work for you?':'')));
+ if(off){c.append(el('p','n',"If it's on your calendar, please remove it."));return c}
+ if(o.was)c.append(el('p','chg','Changed. This was '+o.was+'.'+(conf?' Does it still work for you?':'')));if(o.was&&conf)c.append(el('p','n',"If it's on your calendar, please delete the old entry and add the new one below."));
  var s=el('div','ans');s.setAttribute('role','status');
  if(!conf||o.was){var r=el('div','r'),bs=[];
   [['yes',conf?'Still works':"I'm available"],['maybe','Maybe'],['no',"Can't do it"]].forEach(function(k){var b=el('button','',k[1]);b.setAttribute('aria-pressed',o.answer===k[0]);bs.push(b);
    b.onclick=function(){var old=b.textContent;b.classList.add('wait');b.textContent='Saving...';
     function end(){b.classList.remove('wait');b.textContent=old}
     send(o,{answer:k[0]},bs,s,function(){end();bs.forEach(function(q){q.setAttribute('aria-pressed',q===b)});o.answer=k[0];tell(s,o,conf)},end)};r.append(b)});c.append(r)}
- c.append(s);if(o.answer)tell(s,o,conf);
+ c.append(s);if(o.answer)tell(s,o,conf);if(conf){var k0=cal(o);if(k0)c.append(k0)}
  var l=el('label','','Comment for SMG (optional)'),t=el('textarea');t.maxLength=500;t.id='t'+o.id;l.htmlFor=t.id;t.value=o.comment||'';
  var v=el('button','sv','Save comment'),z=el('p','s');z.setAttribute('role','status');v.hidden=true;t.oninput=function(){v.hidden=false;z.textContent=''};
  v.onclick=function(){send(o,{comment:t.value},[v],z,function(){v.hidden=true;z.textContent='Comment saved.'})};c.append(l,t,v,z);return c}
