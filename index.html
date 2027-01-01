@@ -52,8 +52,8 @@ function card(o){
  var conf=o.status==='confirmed',off=o.status==='cancelled'||o.status==='off';
  if(conf)c.append(el('span','tag','Confirmed'));if(off)c.append(el('span','tag off',o.status==='off'?'You are no longer confirmed for this course':'Cancelled'));
  c.append(el('div','d',o.dates),el('div','p',(o.place||'Location to be set')+' · '+o.course));if(o.mates)c.append(el('p','n','Teaching with '+o.mates+'.'));if(o.note)c.append(el('p','n',o.note));
- if(off){c.append(el('p','n',"Your calendar invite will be removed. If you added it yourself, please delete it."));return c}
- if(o.was)c.append(el('p','chg','Changed. This was '+o.was+'.'+(conf?' Does it still work for you?':'')));if(o.was&&conf)c.append(el('p','n',"Your calendar invite will update by itself. If you added it yourself, please delete the old entry."));
+ if(off){c.append(el('p','n',"It will come off your calendar by itself. If you added it yourself, please delete it."));return c}
+ if(o.was)c.append(el('p','chg','Changed. This was '+o.was+'.'+(conf?' Does it still work for you?':'')));if(o.was&&conf)c.append(el('p','n',"Your calendar will update by itself. If you added it yourself, please delete the old entry."));
  var s=el('div','ans');s.setAttribute('role','status');
  if(!conf||o.was){var r=el('div','r'),bs=[];
   [['yes',conf?'Still works':"I'm available"],['maybe','Maybe'],['no',"Can't do it"]].forEach(function(k){var b=el('button','',k[1]);b.setAttribute('aria-pressed',o.answer===k[0]);bs.push(b);
