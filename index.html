@@ -43,7 +43,7 @@ function cal(o){var d=days(o.dates);if(!d)return null;
  var g='https://calendar.google.com/calendar/render?action=TEMPLATE&crm=BUSY&text='+encodeURIComponent(title)+'&dates='+d.a+'/'+d.z+'&location='+encodeURIComponent(o.place||'')+'&details='+encodeURIComponent(info);
  function q(t){return String(t).replace(/([\\;,])/g,'\\$1').replace(/\r?\n/g,' ')}
  var ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Salum Marine Group//Courses//EN','METHOD:PUBLISH','BEGIN:VEVENT','UID:'+String(o.id).replace(/[^\w-]/g,'')+'@salummarinegroup.com','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),'SEQUENCE:'+Math.floor(Date.now()/6e4-29e6),'DTSTART;VALUE=DATE:'+d.a,'DTEND;VALUE=DATE:'+d.z,'SUMMARY:'+q(title),'LOCATION:'+q(o.place||''),'DESCRIPTION:'+q(info),'TRANSP:OPAQUE','END:VEVENT','END:VCALENDAR',''].map(function(l){var u='';while(l.length>60){u+=l.slice(0,60)+'\r\n ';l=l.slice(60)}return u+l}).join('\r\n');
- var b=el('div','cal'),w=el('div','r'),x=el('a','','Google'),k=el('a','','Apple or Outlook');b.append(el('p','','Add to my calendar'),w);
+ var b=el('div','cal'),w=el('div','r'),x=el('a','','Google'),k=el('a','','Apple or Outlook');b.append(el('p','','No calendar invite from us? Add it yourself'),w);
  x.href=g;x.target='_blank';x.rel='noopener noreferrer';x.setAttribute('aria-label','Add to Google Calendar');
  k.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar;charset=utf-8'}));k.download='SMG-course-'+d.a+'.ics';k.setAttribute('aria-label','Add to Apple or Outlook calendar');
  w.append(x,k);return b}
@@ -52,8 +52,8 @@ function card(o){
  var conf=o.status==='confirmed',off=o.status==='cancelled'||o.status==='off';
  if(conf)c.append(el('span','tag','Confirmed'));if(off)c.append(el('span','tag off',o.status==='off'?'You are no longer confirmed for this course':'Cancelled'));
  c.append(el('div','d',o.dates),el('div','p',(o.place||'Location to be set')+' · '+o.course));if(o.mates)c.append(el('p','n','Teaching with '+o.mates+'.'));if(o.note)c.append(el('p','n',o.note));
- if(off){c.append(el('p','n',"If it's on your calendar, please remove it."));return c}
- if(o.was)c.append(el('p','chg','Changed. This was '+o.was+'.'+(conf?' Does it still work for you?':'')));if(o.was&&conf)c.append(el('p','n',"If it's on your calendar, please delete the old entry and add the new one below."));
+ if(off){c.append(el('p','n',"Your calendar invite will be removed. If you added it yourself, please delete it."));return c}
+ if(o.was)c.append(el('p','chg','Changed. This was '+o.was+'.'+(conf?' Does it still work for you?':'')));if(o.was&&conf)c.append(el('p','n',"Your calendar invite will update by itself. If you added it yourself, please delete the old entry."));
  var s=el('div','ans');s.setAttribute('role','status');
  if(!conf||o.was){var r=el('div','r'),bs=[];
   [['yes',conf?'Still works':"I'm available"],['maybe','Maybe'],['no',"Can't do it"]].forEach(function(k){var b=el('button','',k[1]);b.setAttribute('aria-pressed',o.answer===k[0]);bs.push(b);
