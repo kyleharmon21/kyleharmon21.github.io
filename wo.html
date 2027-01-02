@@ -418,15 +418,15 @@ function draw(){
  const dl=el('dl');for(const[a,b]of[['Contractor',W.contractor],['Named instructor',W.named],['Role',W.role],['Location',W.place],['Customer',W.customer],[W.dl,W.dv]].filter(x=>x[1])){const d=el('div');d.append(el('dt',a),el('dd',b));dl.append(d)}
  const wk=el('div');W.weeks.forEach(x=>wk.append(el('p',x)));
  $('doc').replaceChildren(sec('Event',dl),sec('Teaching weeks',wk),
-  sec('Pay',rows(W.pay,W.course&&['Total, paid per course',W.fee]),el('p','Invoice '+W.bill+'. Put work order number '+W.no+' on your invoice. Paid by ACH within 15 days of a complete invoice.','small')),
+  sec('Pay',rows(W.pay,W.course&&['Total, paid per course',W.fee]),el('p','Invoice '+W.bill+'. Put work order number '+W.no+' on your invoice. Paid by '+(W.via||'ACH')+' within 15 days of a complete invoice.','small')),
   sec('Travel',el('p',W.travel)),
   sec('Per diem, meals and incidentals',...(W.pd?[rows(W.pd,['Total',W.pdt]),W.note&&el('p',W.note,'small'),W.src&&el('p',W.src,'small soft'),el('p','Copy this line onto your invoice exactly:','small'),el('p',W.line,'ln')]:[el('p','No per diem for this event.')])),
   sec('Additional info',el('p','Site access: '+W.site),W.other&&el('p',W.other,'pre')));
- const s=$('sums');s.replaceChildren();for(const[a,b,c]of[['Pay',W.fee],['Per diem',W.pd?W.pdt:'None'],['Total',W.all,1]]){const d=el('div',null,'sum'+(c?' tot':''));d.append(el('span',a),el(c?'b':'span',b));s.append(d)}s.append(el('p',W.allNote,'small soft'));
+ const s=$('sums');s.replaceChildren();for(const[a,b,c]of[['Pay',W.fee],['Per diem',W.pd?W.pdt:'None'],['Total',W.all,1]]){const d=el('div',null,'sum'+(c?' tot':''));d.append(el('span',a),el(c?'b':'span',b));if(c&&W.via&&/ \+ /.test(b)){const v=d.lastChild;v.textContent=b.replace(' + ','\n+ ');v.style.cssText='white-space:pre-line;text-align:right;font-size:22px;line-height:1.35'}s.append(d)}s.append(el('p',W.allNote,'small soft'));
  const c=$('chg'),L=W.changes||[],old=R.okRev&&R.okRev!==R.rev;c.hidden=!!ok||!(L.length||old);if(!c.hidden){const u=el('ul');L.forEach(x=>u.append(el('li',x)));c.replaceChildren(el('b',old?'Changed since you accepted on '+R.okAt+'. Please accept again.':'Changed since we last sent it.'),...(L.length?[u]:[]))}
  const a=$('act'),bar=$('bar');a.replaceChildren();bar.replaceChildren();$('msg').textContent=ok?'Need to change something? Reply to the email.':Q;
  if(ok){const y=el('div',null,'yes');y.append(el('b','✓ Accepted'),el('span',W.contractor+(ok?', '+ok:'')));a.append(y);const z=el('div');z.append(el('b','✓ Accepted'),el('span','SMG has your answer.'));bar.append(z)}
- else{const mk=()=>{const b=el('button','Accept work order','go');b.onclick=accept;return b},t=el('span','Total');t.append(el('b',W.all));a.append(mk());bar.append(t,mk())}
+ else{const mk=()=>{const b=el('button','Accept work order','go');b.onclick=accept;return b},t=el('span','Total');const tb=el('b',W.via?W.all.replace(' + ','\n+ '):W.all);if(W.via)tb.style.cssText='white-space:pre-line;font-size:17px';t.append(tb);a.append(mk());bar.append(t,mk())}
 }
 async function accept(){const B=document.querySelectorAll('.go'),m=$('msg');for(const b of B){b.disabled=true;b.textContent='Saving...'}m.classList.remove('bad');
  let j;try{j=await ask(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({order:1,t:T,rev:R.rev})},2)}catch(e){j={ok:false}}
@@ -454,7 +454,7 @@ function makePdf(){
  y=124;const col=ok?[23,102,63]:[140,90,0];f(11,1,col);d.text(ok?'Accepted by '+W.contractor+(/^by/.test(ok)?' ':' on ')+ok:'Not accepted yet',L,y);y+=24;
  for(const[a,b]of[['Contractor',W.contractor],['Named instructor',W.named],['Role',W.role],['Location',W.place],['Customer',W.customer],[W.dl,W.dv]].filter(x=>x[1])){f(10.5,0,G);d.text(a,L,y);f(10.5);d.text(b,L+120,y);y+=15}
  head('Teaching weeks');W.weeks.forEach(x=>para(x));
- head('Pay');W.pay.forEach(r=>row(...r));if(W.course)row('Total, paid per course',W.fee,1);para('Invoice '+W.bill+'. Put work order number '+W.no+' on your invoice. Paid by ACH within 15 days of a complete invoice.');
+ head('Pay');W.pay.forEach(r=>row(...r));if(W.course)row('Total, paid per course',W.fee,1);para('Invoice '+W.bill+'. Put work order number '+W.no+' on your invoice. Paid by '+(W.via||'ACH')+' within 15 days of a complete invoice.');
  head('Travel');para(W.travel);
  head('Per diem, meals and incidentals');if(W.pd){W.pd.forEach(r=>row(...r));row('Total',W.pdt,1);if(W.note)para(W.note);if(W.src)para(W.src,{c:G,s:9.5});para('Copy this line onto your invoice exactly:');para(W.line,{b:1,s:10})}else para('No per diem for this event.');
  head('Total for this work order');row('Pay '+W.fee+(W.pd?' + per diem '+W.pdt:''),W.all,1);para(W.allNote,{c:G,s:9.5});
